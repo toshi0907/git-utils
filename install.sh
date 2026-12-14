@@ -6,9 +6,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# 実行権限を付与（README / .gitkeep は除く）
+# 実行権限を付与（README は除く）
 find "$ROOT/cmd" "$ROOT/hook" "$ROOT/script" -type f \
-  ! -name 'README.md' ! -name '.gitkeep' -exec chmod +x {} +
+  ! -name 'README.md' -exec chmod +x {} +
 
 cat <<MSG
 git-utils: ${ROOT}
