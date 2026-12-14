@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# pre-push - origin への push 時、push するコミットに TODO コメントが残っていれば中止する
+#
+# コメント記号（//、#、/*、<!--、行頭の *）の直後にある「todo」（大文字小文字は区別しない）を検出する。
+# 「todos」のように後ろに英数字や _ が続く語は対象外。ブランチ削除の push はチェックしない。
+set -euo pipefail
+
+# origin への push のときだけチェックする
+[ "${1:-}" = "origin" ] || exit 0
+
+pattern='(//|#|/\*|<!--|^[[:space:]]*\*)[[:space:]]*todo([^[:alnum:]_]|$)'
+status=0
+
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  # ブランチ削除（SHA がすべて 0）は対象外
+  case "$local_sha" in *[!0]*) ;; *) continue ;; esac
+
+  if git grep -n -i -I -E "$pattern" "$local_sha" --; then
+    status=1
+  fi
+done
+
+if [ "$status" -ne 0 ]; then
+  echo "TODOコメントが残っているため、pushを中止しました。" >&2
+fi
+exit "$status"

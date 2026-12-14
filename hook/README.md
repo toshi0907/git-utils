@@ -14,4 +14,4 @@ cd /path/to/your-repo
 
 | フック | 説明 |
 | --- | --- |
-| （未登録） | |
+| `pre-push` | origin への push 時、push するコミットに TODO コメントが残っていれば push を中止する |
