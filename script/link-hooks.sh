@@ -22,6 +22,7 @@ for arg in "$@"; do
     --all) all=1 ;;
     -h|--help) usage; exit 0 ;;
     -*) echo "unknown option: $arg" >&2; usage >&2; exit 1 ;;
+    */*) echo "error: フック名に / は使えません: $arg" >&2; exit 1 ;;
     *) hooks+=("$arg") ;;
   esac
 done
@@ -32,6 +33,10 @@ if [ "$all" -eq 1 ]; then
     [ "$name" = "README.md" ] && continue
     [ -f "$f" ] && hooks+=("$name")
   done
+  if [ "${#hooks[@]}" -eq 0 ]; then
+    echo "error: hook/ にフックがありません" >&2
+    exit 1
+  fi
 fi
 
 if [ "${#hooks[@]}" -eq 0 ]; then
@@ -39,13 +44,18 @@ if [ "${#hooks[@]}" -eq 0 ]; then
   exit 1
 fi
 
-dest_dir="$(git rev-parse --git-path hooks)"
-mkdir -p "$dest_dir"
-dest_dir="$(cd "$dest_dir" && pwd)"
-
-if [ -n "$(git config core.hooksPath || true)" ]; then
-  echo "warning: core.hooksPath が設定されているため、.git/hooks のフックは使われません" >&2
+# core.hooksPath が設定されていると .git/hooks は使われないため中止する
+hooks_path="$(git config core.hooksPath || true)"
+if [ -n "$hooks_path" ]; then
+  echo "error: core.hooksPath が設定されています ($hooks_path)。.git/hooks のフックは使われないため中止します" >&2
+  exit 1
 fi
+
+# `git rev-parse --git-path hooks` は core.hooksPath の影響を受けるため、
+# 共通 git ディレクトリ配下の hooks を直接使う（worktree でも本体の hooks を使う）
+common_dir="$(git rev-parse --git-common-dir)"
+dest_dir="$(cd "$common_dir" && pwd)/hooks"
+mkdir -p "$dest_dir"
 
 for name in "${hooks[@]}"; do
   src="$HOOK_SRC/$name"
@@ -63,8 +73,12 @@ for name in "${hooks[@]}"; do
       echo "skip: $name (既存のフックがあります。上書きする場合は -f)" >&2
       continue
     fi
-    mv "$dest" "$dest.bak"
-    echo "backup: $dest -> $dest.bak"
+    backup="$dest.bak"
+    if [ -e "$backup" ] || [ -L "$backup" ]; then
+      backup="$dest.bak.$(date +%Y%m%d%H%M%S)"
+    fi
+    mv "$dest" "$backup"
+    echo "backup: $dest -> $backup"
   fi
   chmod +x "$src"
   ln -s "$src" "$dest"

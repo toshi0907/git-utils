@@ -47,8 +47,9 @@ cd /path/to/your-repo
 ~/git-utils/script/link-hooks.sh --all        # hook/ のすべてのフック
 ```
 
-- 既存のフックがある場合はスキップします。`-f` を付けると `<name>.bak` に退避してから上書きします。
-- `core.hooksPath` は使いません（設定すると `.git/hooks` が無視され、Git LFS などのフックが動かなくなるため）。
+- 既存のフックがある場合はスキップします。`-f` を付けると `<name>.bak` に退避してから上書きします（`.bak` が既にある場合は `<name>.bak.<日時>`）。
+- `core.hooksPath` は使いません（設定すると `.git/hooks` が無視され、Git LFS などのフックが動かなくなるため）。`core.hooksPath` が設定されたリポジトリでは実行を中止します。
+- リンクは絶対パスで作成されます。git-utils の場所を移動した場合は、各リポジトリで `-f` を付けて再実行してください。
 
 ### script（スクリプト）
 
