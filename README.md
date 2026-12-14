@@ -9,7 +9,8 @@ git-utils/
 ├── cmd/        # 自作 Git サブコマンド (git-<name> 形式。PATH に通すと `git <name>` で実行可能)
 ├── hook/       # Git フック (core.hooksPath に指定して利用)
 ├── script/     # 単体で実行する補助スクリプト
-└── install.sh  # セットアップ用スクリプト
+├── install.sh  # セットアップ用スクリプト
+└── .github/workflows/shellcheck.yml  # shellcheck による CI
 ```
 
 ## セットアップ
@@ -63,4 +64,5 @@ git config --global core.hooksPath ~/git-utils/hook
 - シェルスクリプトは先頭に `#!/usr/bin/env bash` と `set -euo pipefail` を記述する
 - `cmd/` のファイル名は `git-<name>`（拡張子なし）とする
 - `hook/` のファイル名は Git のフック名そのままとする
+- シェルスクリプトは shellcheck の警告がない状態にする（PR 時に CI で自動チェック）
 - 各ツールの説明は、ファイル先頭のコメントと、各ディレクトリの `README.md` に記載する
