@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# pre-push - origin への push 時、push するコミットに TODO コメントが残っていれば中止する
+#
+# 検出対象: コメント記号の直後にある「todo」（大文字小文字は区別しない）
+#   - コメント記号: //（/// など連続も可）、#（## など連続も可）、/*（/** など）、<!--、
+#     行頭（インデント可）の *
+#   - 行頭の * 以外のコメント記号は、直前が行頭か、英数字・_ . / : 以外の文字であるものだけを対象にする
+#     （https://todo.example.com や src/*todo* を誤検知しないため）
+#   - todo の直後が空白・: ( * ! , ; のいずれか、「. + 空白」、「-->」、または行末のものだけを対象にする
+#     （#todo-list のような CSS セレクタや todos のような別の語を誤検知しないため）
+# 差分ではなく、push するコミットのファイル全体をチェックする。ブランチ削除の push はチェックしない。
+# 一時的にチェックを飛ばすには git push --no-verify を使う。
+set -euo pipefail
+
+# origin への push のときだけチェックする
+[ "${1:-}" = "origin" ] || exit 0
+
+lead='(^|[^[:alnum:]_./:])'          # コメント記号の直前
+marker='(/{2,}|#+|/\*+|<!--+)'      # コメント記号
+star='^[[:space:]]*\*+'              # ブロックコメントの継続行
+tail='([[:space:]:(*!,;]|\.([[:space:]]|$)|-->|$)'  # 「todo」の直後
+pattern="(${lead}${marker}|${star})[[:space:]]*todo${tail}"
+status=0
+checked=" "
+
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  # ブランチ削除（SHA がすべて 0）は対象外
+  case "$local_sha" in *[!0]*) ;; *) continue ;; esac
+
+  # 同じコミットを複数の ref で push する場合は 1 回だけチェックする
+  case "$checked" in *" $local_sha "*) continue ;; esac
+  checked="$checked$local_sha "
+
+  # git grep の終了コード: 0=該当あり, 1=該当なし, それ以外=エラー
+  rc=0
+  git grep -n -i -I -E "$pattern" "$local_sha" -- || rc=$?
+  case "$rc" in
+    0) status=1 ;;
+    1) ;;
+    *)
+      echo "TODOコメントのチェックに失敗しました（$local_sha）。" >&2
+      exit 1
+      ;;
+  esac
+done
+
+if [ "$status" -ne 0 ]; then
+  echo "TODOコメントが残っているため、pushを中止しました。" >&2
+  echo "一時的にチェックを飛ばす場合は git push --no-verify を使ってください。" >&2
+fi
+exit "$status"
