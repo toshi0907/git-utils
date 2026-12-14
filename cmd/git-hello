@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# git hello - サンプルコマンド（動作確認用）
+#
+# Usage: git hello
+set -euo pipefail
+
+branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo '(not a git repository)')"
+echo "Hello from git-utils! current branch: ${branch}"
