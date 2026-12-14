@@ -7,7 +7,7 @@ Git の便利ツールをまとめるリポジトリです。
 ```
 git-utils/
 ├── cmd/        # 自作 Git サブコマンド (git-<name> 形式。PATH に通すと `git <name>` で実行可能)
-├── hook/       # Git フック (core.hooksPath に指定して利用)
+├── hook/       # Git フック (各リポジトリの .git/hooks にシンボリックリンクして利用)
 ├── script/     # 単体で実行する補助スクリプト
 ├── install.sh  # セットアップ用スクリプト
 └── .github/workflows/shellcheck.yml  # shellcheck による CI
@@ -24,7 +24,7 @@ cd ~/git-utils
 `install.sh` は以下を案内します。
 
 - `cmd/` を `PATH` に追加する設定（シェルの rc ファイルへ追記する行を表示）
-- フックを使う場合の `core.hooksPath` の設定方法
+- フックを各リポジトリに導入する方法
 
 ### cmd（自作コマンド）
 
@@ -39,16 +39,16 @@ git hello   # cmd/git-hello が実行される
 ### hook（Git フック）
 
 `hook/` には Git フック名（`pre-commit`、`commit-msg` など）のファイルを置きます。
+使いたいリポジトリで `script/link-hooks.sh` を実行し、`.git/hooks` にシンボリックリンクを作成します。
 
 ```sh
-# 特定のリポジトリで使う
-git config core.hooksPath ~/git-utils/hook
-
-# すべてのリポジトリで使う
-git config --global core.hooksPath ~/git-utils/hook
+cd /path/to/your-repo
+~/git-utils/script/link-hooks.sh pre-commit   # 指定したフックだけ
+~/git-utils/script/link-hooks.sh --all        # hook/ のすべてのフック
 ```
 
-> **注意:** `core.hooksPath` を設定すると、各リポジトリの `.git/hooks` は使われなくなります。
+- 既存のフックがある場合はスキップします。`-f` を付けると `<name>.bak` に退避してから上書きします。
+- `core.hooksPath` は使いません（設定すると `.git/hooks` が無視され、Git LFS などのフックが動かなくなるため）。
 
 ### script（スクリプト）
 

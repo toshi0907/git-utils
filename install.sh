@@ -17,9 +17,9 @@ git-utils: ${ROOT}
 
   export PATH="${ROOT}/cmd:\$PATH"
 
-[hook] フックを使う場合は以下を実行してください:
+[hook] フックを使う場合は、対象リポジトリで以下を実行してください:
 
-  git config --global core.hooksPath "${ROOT}/hook"   # 全リポジトリ
-  git config core.hooksPath "${ROOT}/hook"            # 現在のリポジトリのみ
+  ${ROOT}/script/link-hooks.sh <hook-name>   # 例: pre-commit
+  ${ROOT}/script/link-hooks.sh --all         # hook/ のすべてのフック
 
 MSG
