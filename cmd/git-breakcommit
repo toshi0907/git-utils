@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# git breakcommit - 区切り用の空コミットを作成し、エディタでメッセージを編集する
+#
+# Usage: git breakcommit
+set -euo pipefail
+
+git rev-parse --git-dir >/dev/null
+
+if ! git diff --cached --quiet; then
+  echo "Something is staging!!!" >&2
+  exit 1
+fi
+
+git commit -m "====================" --allow-empty
+git commit --amend --allow-empty

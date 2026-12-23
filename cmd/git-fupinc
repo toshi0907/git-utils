@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# git fupinc - fixup 番号 (<git-dir>/tn_fupindex) を 1 増やす。未設定なら 1 にする
+#
+# Usage: git fupinc
+set -euo pipefail
+
+gitdir="$(git rev-parse --git-dir)"
+index_file="${gitdir}/tn_fupindex"
+
+next=1
+if [ -e "$index_file" ]; then
+  next=$(($(cat "$index_file") + 1))
+  if [ "$next" -gt 99 ]; then
+    echo "[Error] Index cannot set. [${next} > 99]" >&2
+    exit 1
+  fi
+fi
+
+echo "$next" >"$index_file"
+echo "Set fixup index ==> ${next}"
