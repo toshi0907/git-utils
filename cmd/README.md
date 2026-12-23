@@ -19,5 +19,5 @@
 `git hashpush` / `git hashpushnchk` の注意点:
 
 - リモートブランチが既に存在する場合は `--force-with-lease` を付けてプッシュします。
-- 途中で `git checkout -f` を行うため、追跡中ファイルの未コミットの変更は失われます。
+- チェックアウトは行わないため、未コミットの変更や現在のブランチには影響しません。
 - `~/.config/git/myenv/git_pushbranch_ref.sh` があれば、最初に実行します。

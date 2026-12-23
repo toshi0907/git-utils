@@ -4,7 +4,7 @@
 # Usage: git hashpush [<remote> [<hash> [<push-branch>]]]
 #   省略した引数は対話形式で入力する。
 #   リモートブランチが既に存在する場合は --force-with-lease を付ける。
-#   注意: 途中で git checkout -f を行うため、未コミットの変更は失われる。
+#   チェックアウトは行わないため、未コミットの変更や現在のブランチには影響しない。
 set -euo pipefail
 
 git rev-parse --git-dir >/dev/null
@@ -49,7 +49,7 @@ if [ -z "$hashid" ]; then
   exit 1
 fi
 
-# HEAD~1 などの相対指定は checkout 後に指す先が変わるため、先にハッシュ値へ解決する
+# HEAD~1 などの指定も、確認表示とプッシュ対象が一致するようハッシュ値へ解決する
 if ! resolved="$(git rev-parse --verify --quiet "${hashid}^{commit}")"; then
   echo "Hash id : $hashid is not valid!!!" >&2
   exit 1
@@ -98,19 +98,5 @@ if [ "$yn" != 'y' ]; then
   exit
 fi
 
-temp_branch_name="TmpBranch_$(date "+%Y%m%d_%H%M")"
-
-# ブランチ作成
-git checkout "$hashid" -b "$temp_branch_name"
-
-# プッシュ実行
-git push "$remotename" "${temp_branch_name}:${branchname_push}" ${push_opts[@]+"${push_opts[@]}"}
-
-# ハッシュ値で再度チェックアウト（HASH値 = ブランチのときの対応）
-git checkout "$hashid" -f
-
-# ブランチ戻す
-git checkout "$branchname"
-
-# ブランチ削除
-git branch -D "$temp_branch_name"
+# プッシュ実行（作業ツリーや現在のブランチには触れない）
+git push ${push_opts[@]+"${push_opts[@]}"} "$remotename" "${hashid}:refs/heads/${branchname_push}"
