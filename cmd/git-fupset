@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# git fupset - fixup 番号 (<git-dir>/tn_fupindex) を設定する
+#
+# Usage: git fupset <1-99>
+set -euo pipefail
+
+gitdir="$(git rev-parse --git-dir)"
+input="${1:-}"
+
+if [[ ! "$input" =~ ^[1-9][0-9]?$ ]]; then
+  echo "error! invalid arg: '${input}'" >&2
+  echo "[usage] git fupset <1-99>" >&2
+  exit 1
+fi
+
+echo "$input" >"${gitdir}/tn_fupindex"
+echo "Set fixup index ==> ${input}"

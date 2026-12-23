@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# git fupreset - fixup 番号 (<git-dir>/tn_fupindex) を削除する
+#
+# Usage: git fupreset
+set -euo pipefail
+
+gitdir="$(git rev-parse --git-dir)"
+rm -f "${gitdir}/tn_fupindex"

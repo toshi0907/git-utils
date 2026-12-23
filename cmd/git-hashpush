@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# git hashpush - 指定したコミットまでを、指定したリモートブランチへプッシュする（確認あり）
+#
+# Usage: git hashpush [<remote> [<hash> [<push-branch>]]]
+#   省略した引数は対話形式で入力する。
+#   リモートブランチが既に存在する場合は --force-with-lease を付ける。
+#   注意: 途中で git checkout -f を行うため、未コミットの変更は失われる。
+set -euo pipefail
+
+git rev-parse --git-dir >/dev/null
+
+remotename="${1:-}"      # origin / local / ...
+hashid="${2:-}"          # abcdeee1
+branchname_push="${3:-}" # remote_branch
+
+branchname="$(git rev-parse --abbrev-ref HEAD)"
+
+# 事前処理スクリプトがあれば実行（失敗しても続行）
+pre_script="$HOME/.config/git/myenv/git_pushbranch_ref.sh"
+if [ -e "$pre_script" ]; then
+  "$pre_script" || true
+fi
+
+# remotenameの確認
+if [ -z "$remotename" ]; then
+  echo
+  echo "=== remote name list ==="
+  git remote
+  echo
+  read -r -p 'Enter target remote name ==> ' remotename
+fi
+
+if ! git remote | grep -xF -e "$remotename" >/dev/null; then
+  echo "RemoteName : $remotename is not valid!!!" >&2
+  exit 1
+fi
+
+# hashの確認
+if [ -z "$hashid" ]; then
+  echo
+  echo "=== git log ==="
+  git --no-pager log --oneline -n 15
+  echo
+  read -r -p 'Enter target hash id ==> ' hashid
+fi
+
+if [ -z "$hashid" ]; then
+  echo "hashid is empty!!!" >&2
+  exit 1
+fi
+
+# HEAD~1 などの相対指定は checkout 後に指す先が変わるため、先にハッシュ値へ解決する
+if ! resolved="$(git rev-parse --verify --quiet "${hashid}^{commit}")"; then
+  echo "Hash id : $hashid is not valid!!!" >&2
+  exit 1
+fi
+hashid="$resolved"
+
+# branchname_pushの確認
+if [ -z "$branchname_push" ]; then
+  echo "Branch       : $branchname"
+  # tmux 内では、入力中だけマウス操作を無効にする
+  tmux_mouse=""
+  if [ -n "${TMUX:-}" ]; then
+    tmux_mouse="$(tmux show-options -gv mouse)"
+    tmux set-option -g mouse off
+  fi
+  read -r -p 'Enter push branch name ==> ' branchname_push || true
+  if [ -n "$tmux_mouse" ]; then
+    tmux set-option -g mouse "$tmux_mouse"
+  fi
+fi
+
+if [ -z "$branchname_push" ]; then
+  echo "branchname_push is empty!!!" >&2
+  exit 1
+fi
+
+# 情報表示
+echo
+echo "<Info>"
+echo "Branch       : $branchname"
+echo "Branch(Push) : $branchname_push"
+echo "Remote       : $remotename"
+echo "HashId       : $hashid"
+echo
+
+# ブランチが既に存在すれば--force-with-leaseオプションをつける
+push_opts=()
+if git show-ref --verify --quiet "refs/remotes/${remotename}/${branchname_push}"; then
+  push_opts+=(--force-with-lease)
+fi
+
+# 最終確認
+read -r -p 'Push OK? [y/N]: ' yn
+if [ "$yn" != 'y' ]; then
+  echo 'no...'
+  exit
+fi
+
+temp_branch_name="TmpBranch_$(date "+%Y%m%d_%H%M")"
+
+# ブランチ作成
+git checkout "$hashid" -b "$temp_branch_name"
+
+# プッシュ実行
+git push "$remotename" "${temp_branch_name}:${branchname_push}" ${push_opts[@]+"${push_opts[@]}"}
+
+# ハッシュ値で再度チェックアウト（HASH値 = ブランチのときの対応）
+git checkout "$hashid" -f
+
+# ブランチ戻す
+git checkout "$branchname"
+
+# ブランチ削除
+git branch -D "$temp_branch_name"
